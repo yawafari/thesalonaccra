@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SALON · Accra</title>
+<meta name="claude:search" content="A one-page website for a private speakeasy bar in Accra. Visitors see the gold logo, a large oil painting, house rules and the address, and can request a reservation or apply for membership. Dark, quiet and luxurious, in black and antique gold.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hushed, formal, few words, lots of air
+   IDEA: a candlelit gallery room; the page is the walk from the door to the painting
+   PICTURE: the painting itself, framed, the one thing lit in a dark room
+   COLOUR and TYPE: near-black, antique gold, warm ivory; Cormorant Garamond throughout
+   LAYOUT: centred single column, logo, painting, two doors (buttons), rules, address */
+:root{color-scheme:dark;--bg:#080706;--bg2:#0f0d0a;--gold:#c9a45a;--gold2:#e6c98a;--ivory:#e9e1d2;--mute:#9a8f7c;--line:rgba(201,164,90,.28)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ivory);font:300 18px/1.65 "Cormorant Garamond",Garamond,"Times New Roman",serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 34px;border:1px solid var(--gold);color:var(--gold2);background:transparent;font:400 19px/1 "Cormorant Garamond",serif;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:background .4s,color .4s}
+.btn:hover,.btn:focus-visible{background:var(--gold);color:#0b0907;outline:none}
+.btn.solid{background:var(--gold);color:#0b0907}.btn.solid:hover,.btn.solid:focus-visible{background:var(--gold2)}
+:focus-visible{outline:1px solid var(--gold2);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;padding:clamp(40px,7vh,84px) 20px clamp(48px,8vh,96px);background:radial-gradient(ellipse 70% 55% at 50% 58%,#1d150b 0%,var(--bg) 70%)}
+.logo{width:min(360px,68vw);height:auto;mix-blend-mode:screen;display:block}
+.frame{position:relative;margin:clamp(36px,6vh,64px) 0 0;width:min(520px,86vw);padding:clamp(10px,1.6vw,16px);border:1px solid var(--line);box-shadow:0 40px 120px -20px rgba(201,164,90,.18),0 30px 60px rgba(0,0,0,.7);animation:rise 1.8s ease-out both;perspective:1600px}
+.frame::before{content:"";position:absolute;inset:5px;border:1px solid rgba(201,164,90,.12);pointer-events:none}
+.frame img{display:block;width:100%;height:auto}
+.art{position:relative;overflow:hidden;aspect-ratio:825/1050;background:#140e08;}
+.art>*{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.art .move{animation:drift 26s ease-in-out infinite alternate;transform-origin:50% 45%;will-change:transform}
+.move>*{position:absolute;inset:0;width:100%;height:100%}
+.move .breath{animation:breathe 5.2s ease-in-out infinite;will-change:transform;transform-origin:41% 47%;-webkit-mask:radial-gradient(ellipse 17% 11% at 41% 39%,#000 45%,transparent 100%);mask:radial-gradient(ellipse 17% 11% at 41% 39%,#000 45%,transparent 100%)}
+.move .sheen{overflow:hidden;-webkit-mask:radial-gradient(ellipse 52% 36% at 60% 74%,#000 40%,transparent 100%);mask:radial-gradient(ellipse 52% 36% at 60% 74%,#000 40%,transparent 100%)}
+.sheen i{position:absolute;top:-10%;bottom:-10%;left:0;width:40%;background:linear-gradient(90deg,rgba(255,228,170,0),rgba(255,228,170,.14) 50%,rgba(255,228,170,0));animation:sheen 11s ease-in-out infinite;will-change:transform}
+.art .glow{background:radial-gradient(ellipse 55% 42% at 54% 6%,rgba(255,196,110,.3),rgba(255,160,70,.07) 45%,transparent 75%);animation:flicker 3.7s linear infinite;will-change:opacity}
+.dust i{position:absolute;top:100%;height:100%;left:var(--x);width:var(--s);opacity:0;animation:mote var(--d) linear var(--w) infinite;will-change:transform,opacity}
+.dust i::before{content:"";position:absolute;left:0;top:0;width:100%;aspect-ratio:1;border-radius:50%;background:#ffdca0}
+.art .shade{background:radial-gradient(ellipse 90% 80% at 50% 40%,transparent 55%,rgba(0,0,0,.45));opacity:.7}
+.door{position:relative;z-index:2;cursor:pointer;transform-style:preserve-3d;transform-origin:0 50%;transition:transform 2.8s cubic-bezier(.55,0,.2,1)}
+.door .art{backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:filter 2.8s ease,box-shadow 2.8s ease}
+.door .back{position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 3px,rgba(255,240,220,.025) 3px 4px,rgba(0,0,0,.08) 4px 9px),linear-gradient(180deg,#1a120c,#0e0906 50%,#160f0a);box-shadow:inset 0 0 0 10px #0b0705,inset 0 0 0 11px rgba(201,164,90,.18),inset 0 0 40px rgba(0,0,0,.8)}
+.frame:not(.open) .door:hover,.frame:not(.open) .door:focus-visible{transform:rotateY(-1.8deg)}
+.frame:not(.open) .door:hover .art{box-shadow:8px 0 18px rgba(0,0,0,.5)}
+.frame.open .door{transform:rotateY(-112deg)}
+.frame.open .art{filter:brightness(.45)}
+.frame.open .art *{animation-play-state:paused}.frame.open .glow,.frame.open .dust{opacity:0;transition:opacity 1.2s}
+.vault{position:absolute;inset:clamp(10px,1.6vw,16px);z-index:1;display:flex;flex-direction:column;justify-content:safe center;gap:clamp(8px,1.8vh,18px);padding:clamp(20px,5vw,48px);background:radial-gradient(ellipse 80% 60% at 50% 40%,#17110a,#060504);border:1px solid rgba(201,164,90,.16);text-align:center;overflow:auto;opacity:0;transition:opacity .5s;box-shadow:inset 40px 0 50px -20px rgba(0,0,0,.9)}
+.frame.open .vault{opacity:1;transition:opacity 1.6s ease 1.5s}
+.vault img{width:min(150px,40%);height:auto;margin:0 auto 4px;mix-blend-mode:screen}
+.vault p{margin:0;font-size:clamp(15px,1.9vw,19px);line-height:1.55;color:var(--ivory);text-wrap:pretty}
+.vault .last{margin-top:6px;font-style:italic;color:var(--gold2);font-size:clamp(17px,2.2vw,21px)}
+.vault .close{align-self:center;margin-top:4px;min-height:44px;padding:0 14px;background:none;border:0;color:var(--mute);font:italic 16px "Cormorant Garamond",serif;cursor:pointer}
+.vault .close:hover{color:var(--gold2)}
+@media(max-width:600px){.vault{padding:14px 16px 8px;gap:7px}.vault p{font-size:14px;line-height:1.38}.vault .last{font-size:15px;margin-top:2px}.vault img{width:86px;margin-bottom:0}.vault .close{min-height:32px;margin-top:0;font-size:14px}}
+@keyframes drift{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.06) translate(-.8%,-.6%)}}
+@keyframes breathe{0%,100%{transform:scale(1)}45%{transform:scale(1.012) translateY(-.25%)}}
+@keyframes sheen{0%{transform:translateX(-110%) skewX(-14deg)}60%,100%{transform:translateX(260%) skewX(-14deg)}}
+@keyframes flicker{0%,100%{opacity:1}9%{opacity:.86}13%{opacity:.97}27%{opacity:.9}31%{opacity:1}48%{opacity:.88}52%{opacity:.95}70%{opacity:.84}74%{opacity:.98}88%{opacity:.91}}
+@keyframes mote{0%{transform:translateY(0);opacity:0}15%{opacity:.6}70%{opacity:.35}100%{transform:translateY(-102%);opacity:0}}
+.frame.idle *,.frame.idle *::before{animation-play-state:paused!important}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.lede{margin:clamp(28px,5vh,44px) 0 0;max-width:30ch;text-align:center;font-style:italic;font-size:clamp(20px,2.4vw,24px);line-height:1.45;color:var(--ivory);text-wrap:balance}
+.doors{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:30px}
+</style>
+<header class="hero">
+  <h1 style="margin:0"><img class="logo" src="logo.png" alt="SALON" width="874" height="182"></h1>
+  <figure class="frame" id="frame">
+  <div class="vault" id="vault" aria-hidden="true">
+    <img src="logo.png" alt="SALON" width="874" height="182">
+    <p>In 17th-century Europe, the salon was a private sanctuary: an intimate parlor behind closed doors where curious minds gathered for unhurried conversation and fine spirits, away from the noise of the street.</p>
+    <p>Here in Accra, we’ve paired that timeless parlor tradition with another devotion: pure, analog sound. As the city’s first Hi-Fi listening bar, every detail in this room, from the acoustics to the pour, is tuned for depth, warmth and presence.</p>
+    <p class="last">Settle in, tune out the city, and let the record play.</p>
+    <button class="close" id="shut" tabindex="-1">Close the painting</button>
+  </div>
+  <div class="door" id="door" role="button" tabindex="0" aria-expanded="false" aria-label="The painting. Open it."><div class="art">
+    <div class="move">
+      <img src="painting.jpg" fetchpriority="high" decoding="async" alt="Oil painting of a woman in a gold brocade gown reclining on a red velvet chaise, reading by candlelight" width="825" height="1050">
+      <img class="breath" src="painting.jpg" decoding="async" alt="" aria-hidden="true">
+      <div class="sheen"><i></i></div>
+    </div>
+    <div class="glow"></div>
+    <div class="dust" aria-hidden="true"><i style="--x:34%;--s:2px;--d:19s;--w:-1s"></i><i style="--x:13%;--s:3px;--d:15s;--w:-12s"></i><i style="--x:44%;--s:1.5px;--d:17s;--w:-13s"></i><i style="--x:56%;--s:2px;--d:22s;--w:-14s"></i><i style="--x:58%;--s:1.5px;--d:26s;--w:-1s"></i><i style="--x:31%;--s:2px;--d:20s;--w:-14s"></i><i style="--x:66%;--s:1.5px;--d:21s;--w:-15s"></i><i style="--x:54%;--s:1.5px;--d:21s;--w:-15s"></i><i style="--x:53%;--s:2px;--d:20s;--w:-22s"></i><i style="--x:27%;--s:2px;--d:22s;--w:-6s"></i></div>
+    <div class="shade"></div>
+  </div><div class="back" aria-hidden="true"></div></div></figure>
+  <p class="lede">Enter as a stranger. Leave as a regular.</p>
+  <div class="doors">
+    <button class="btn solid" data-open="reserve">Make a Reservation</button>
+    <button class="btn" data-open="member">Become a Member</button>
+  </div>
+</header>
+
+<style>
+.rules{background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:clamp(64px,10vh,120px) 20px;text-align:center}
+.rules h2{margin:0 0 40px;font-weight:300;font-size:clamp(34px,4.5vw,48px);line-height:1.05;color:var(--gold2)}
+.rules .sub{margin:0 0 48px;color:var(--mute);font-style:italic}
+.rules ol{list-style:none;margin:0 auto;padding:0;max-width:600px;counter-reset:r}
+.rules li{counter-increment:r;padding:22px 0;border-top:1px solid rgba(201,164,90,.14);font-size:clamp(18px,2vw,21px);line-height:1.5;text-wrap:balance}
+.rules li:first-child{border-top:0}
+.rules li::before{content:counter(r,upper-roman);display:block;margin-bottom:6px;font-size:15px;color:var(--gold)}
+</style>
+<section class="rules" id="rules">
+  <h2>House Rules</h2>
+  <ol>
+    <li>Speak softly.</li>
+    <li>No photographs.</li>
+    <li>Phones away. Calls are taken outside.</li>
+    <li>No smoking inside.</li>
+    <li>Good drinks take time. Be patient.</li>
+    <li>Dress for the occasion.</li>
+    <li>Do not introduce yourself uninvited.</li>
+    <li>Leave quietly. The neighbours don't know we're here.</li>
+  </ol>
+</section>
+
+<style>
+.foot{padding:clamp(64px,10vh,110px) 20px 40px;text-align:center;color:var(--mute)}
+.foot .mark{width:120px;height:auto;mix-blend-mode:screen;opacity:.9}
+.foot address{font-style:normal;margin:28px 0 6px;color:var(--ivory);font-size:20px;line-height:1.55}
+.foot .map{display:inline-block;margin-top:6px;color:var(--gold);text-decoration:none;border-bottom:1px solid var(--line);padding:6px 0}
+.foot .map:hover{color:var(--gold2)}
+.foot .small{margin-top:56px;font-size:15px}
+</style>
+<footer class="foot">
+  <img class="mark" src="logo.png" alt="" width="874" height="182">
+  <address>Plot 1, West Light Industrial Area<br>Nyaniba, Accra</address>
+  <p style="margin:0">By reservation &amp; membership</p>
+  <a class="map" href="https://www.google.com/maps/search/?api=1&amp;query=Plot+1+West+Light+Industrial+Area+Nyaniba+Accra" target="_blank" rel="noopener">Find the door</a>
+  <div class="doors">
+    <button class="btn solid" data-open="reserve">Make a Reservation</button>
+    <button class="btn" data-open="member">Become a Member</button>
+  </div>
+  <p class="small">© SALON Accra · Please drink responsibly · 18+</p>
+</footer>
+
+<style>
+dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow:auto;padding:clamp(28px,5vw,44px);background:#0d0b08;color:var(--ivory);border:1px solid var(--line);box-shadow:0 40px 120px rgba(0,0,0,.8)}
+dialog::backdrop{background:rgba(4,3,2,.82);backdrop-filter:blur(4px)}
+dialog h3{margin:0 0 6px;font-weight:300;font-size:36px;line-height:1.05;color:var(--gold2);text-align:center}
+dialog .note{margin:0 0 26px;text-align:center;color:var(--mute);font-style:italic;font-size:17px}
+.f{display:grid;gap:16px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}
+label{display:grid;gap:6px;font-size:16px;color:var(--mute)}
+input,select,textarea{width:100%;min-height:46px;padding:10px 0;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ivory);font:400 18px/1.3 "Cormorant Garamond",serif;border-radius:0;color-scheme:dark}
+textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-bottom-color:var(--gold2)}
+select option{background:#0d0b08}
+.f .btn{margin-top:10px;width:100%}
+.x{position:absolute;top:10px;right:12px;width:44px;height:44px;background:none;border:0;color:var(--mute);font-size:28px;cursor:pointer;line-height:1}
+.x:hover{color:var(--gold2)}
+.done{text-align:center}.done p{margin:0 0 8px}
+.done small{display:block;margin-top:18px;color:var(--mute);font-size:14px}
+</style>
+<dialog id="reserve" aria-labelledby="rt">
+  <button class="x" data-close aria-label="Close">×</button>
+  <div class="body">
+    <h3 id="rt">Reservations</h3>
+    <p class="note">Seating is limited. We will confirm by phone.</p>
+    <form class="f">
+      <label>Name<input name="name" required autocomplete="name"></label>
+      <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+      <div class="row">
+        <label>Date<input name="date" type="date" required></label>
+        <label>Time<select name="time" required><option>19:00</option><option>20:00</option><option selected>21:00</option><option>22:00</option><option>23:00</option></select></label>
+        <label>Guests<select name="guests"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      </div>
+      <label>Membership number (if any)<input name="member"></label>
+      <button class="btn solid" type="submit">Request a Table</button>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="member" aria-labelledby="mt">
+  <button class="x" data-close aria-label="Close">×</button>
+  <div class="body">
+    <h3 id="mt">Membership</h3>
+    <p class="note">Membership is by application. Every request is read in person.</p>
+    <form class="f">
+      <label>Full name<input name="name" required autocomplete="name"></label>
+      <div class="row">
+        <label>Email<input name="email" type="email" required autocomplete="email"></label>
+        <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+      </div>
+      <label>Occupation<input name="work"></label>
+      <label>Introduced by<input name="ref" placeholder="A current member, if any"></label>
+      <label>Why SALON?<textarea name="why"></textarea></label>
+      <button class="btn solid" type="submit">Apply</button>
+    </form>
+  </div>
+</dialog>
+
+<script>
+{
+  const fr=document.getElementById('frame'),door=document.getElementById('door'),vault=document.getElementById('vault'),shut=document.getElementById('shut');
+  const set=o=>{fr.classList.toggle('open',o);door.setAttribute('aria-expanded',o);vault.setAttribute('aria-hidden',!o);shut.tabIndex=o?0:-1;if(o)setTimeout(()=>shut.focus({preventScroll:true}),2400);else door.focus({preventScroll:true})};
+  door.addEventListener('click',()=>set(!fr.classList.contains('open')));
+  door.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();set(!fr.classList.contains('open'))}});
+  shut.addEventListener('click',()=>set(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fr.classList.contains('open')&&!document.querySelector('dialog[open]'))set(false)});
+}
+</script>
+<style>
+.rec{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 16px 4px 4px;background:rgba(8,7,6,.82);border:1px solid var(--line);border-radius:999px;color:var(--gold2);font:italic 16px "Cormorant Garamond",serif;cursor:pointer;transition:border-color .4s}
+.rec:hover{border-color:var(--gold)}
+.disc{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#0b0908 0 4%,var(--gold) 5% 24%,#120d08 25% 27%,transparent 28%),conic-gradient(from 20deg,transparent 0 8%,rgba(255,226,170,.22) 13%,transparent 19% 58%,rgba(255,226,170,.14) 63%,transparent 69%),repeating-radial-gradient(circle,#0b0908 0 1.5px,#1d1712 1.5px 2.5px);box-shadow:inset 0 0 0 1px rgba(201,164,90,.35)}
+.rec.on .disc{animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){.rec span{display:none}.rec{padding:4px}}
+</style>
+<button class="rec" id="rec" aria-pressed="false"><i class="disc" aria-hidden="true"></i><span id="recl">Play the record</span></button>
+<script>
+{
+  /* Original generative cool jazz, played live with Web Audio. */
+  const btn=document.getElementById('rec'),lbl=document.getElementById('recl');
+  let ctx,out,keys,bus,timer,next=0,bar=0,on=false,prevBass=38;
+  const BPM=84,B=60/BPM,SW=2/3;
+  const hz=m=>440*Math.pow(2,(m-69)/12),pick=a=>a[Math.floor(Math.random()*a.length)];
+  const prog=[
+    {r:38,v:[53,57,60,64],ct:[2,5,9,0],sc:[2,4,5,7,9,11,0]},
+    {r:43,v:[53,59,64,69],ct:[7,11,2,5],sc:[7,9,11,0,2,4,5]},
+    {r:36,v:[52,55,59,62],ct:[0,4,7,11],sc:[0,2,4,5,7,9,11]},
+    {r:36,v:[52,57,59,62],ct:[0,4,7,11],sc:[0,2,4,7,9,11]},
+    {r:40,v:[50,55,59,62],ct:[4,7,11,2],sc:[4,5,7,9,11,0,2]},
+    {r:45,v:[55,61,65,70],ct:[9,1,4,7],sc:[9,10,1,2,4,5,7]},
+    {r:38,v:[53,57,60,64],ct:[2,5,9,0],sc:[2,4,5,7,9,11,0]},
+    {r:43,v:[53,59,63,68],ct:[7,11,5,8],sc:[7,8,10,11,1,3,5]}];
+  function noiseBuf(sec){const b=ctx.createBuffer(1,ctx.sampleRate*sec,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+  let NB;
+  function setup(){
+    ctx=new (window.AudioContext||window.webkitAudioContext)();NB=noiseBuf(2);
+    out=ctx.createGain();out.gain.value=0;
+    const warm=ctx.createBiquadFilter();warm.type='lowpass';warm.frequency.value=7000;
+    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;
+    bus=ctx.createGain();bus.connect(warm);warm.connect(comp);comp.connect(out);out.connect(ctx.destination);
+    const rv=ctx.createConvolver(),ir=ctx.createBuffer(2,ctx.sampleRate*2.4,ctx.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
+    rv.buffer=ir;const rg=ctx.createGain();rg.gain.value=.22;rv.connect(rg);rg.connect(warm);bus.rv=rv;
+    keys=ctx.createGain();keys.gain.value=.85;const lfo=ctx.createOscillator(),ld=ctx.createGain();lfo.frequency.value=4.2;ld.gain.value=.18;lfo.connect(ld);ld.connect(keys.gain);lfo.start();
+    keys.connect(bus);keys.connect(rv);
+    const cr=ctx.createBufferSource(),cb=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),cd=cb.getChannelData(0);
+    for(let i=0;i<cd.length;i++){cd[i]=(Math.random()*2-1)*.012;if(Math.random()<.00025)cd[i]=(Math.random()*2-1)*.5}
+    cr.buffer=cb;cr.loop=true;const cf=ctx.createBiquadFilter();cf.type='bandpass';cf.frequency.value=2500;cf.Q.value=.6;const cgn=ctx.createGain();cgn.gain.value=.35;cr.connect(cf);cf.connect(cgn);cgn.connect(out);cr.start();
+  }
+  function env(g,t,a,peak,dec){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
+  function rhodes(m,t,v){
+    const f=hz(m),c=ctx.createOscillator(),mo=ctx.createOscillator(),mg=ctx.createGain(),g=ctx.createGain();
+    c.frequency.value=f;mo.frequency.value=f;mg.gain.setValueAtTime(f*1.1,t);mg.gain.exponentialRampToValueAtTime(f*.08,t+.6);
+    mo.connect(mg);mg.connect(c.frequency);c.connect(g);g.connect(keys);env(g,t,.006,v,2.6);
+    c.start(t);mo.start(t);c.stop(t+2.8);mo.stop(t+2.8);
+  }
+  function bass(m,t){
+    const o=ctx.createOscillator(),s=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    o.type='triangle';o.frequency.value=hz(m);s.frequency.value=hz(m);f.type='lowpass';f.frequency.setValueAtTime(1100,t);f.frequency.exponentialRampToValueAtTime(350,t+.3);
+    o.connect(f);s.connect(f);f.connect(g);g.connect(bus);env(g,t,.012,.33,B*.95);o.start(t);s.start(t);o.stop(t+B+.1);s.stop(t+B+.1);
+  }
+  function noise(t,type,freq,q,a,peak,dec,send){
+    const n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();n.buffer=NB;n.playbackRate.value=.8+Math.random()*.4;
+    f.type=type;f.frequency.value=freq;f.Q.value=q;n.connect(f);f.connect(g);g.connect(bus);if(send)g.connect(bus.rv);env(g,t,a,peak,dec);n.start(t,Math.random());n.stop(t+a+dec+.05);
+  }
+  function vibes(m,t){
+    const f=hz(m),a=ctx.createOscillator(),b=ctx.createOscillator(),g=ctx.createGain(),gb=ctx.createGain();
+    a.frequency.value=f;b.frequency.value=f*4;gb.gain.value=.12;a.connect(g);b.connect(gb);gb.connect(g);g.connect(bus);g.connect(bus.rv);env(g,t,.003,.075,1.9);
+    a.start(t);b.start(t);a.stop(t+2);b.stop(t+2);
+  }
+  function near(pcs,prev,lo,hi){const opts=[];for(let m=lo;m<=hi;m++)if(pcs.includes(m%12))opts.push(m);opts.sort((x,y)=>Math.abs(x-prev)-Math.abs(y-prev));return pick(opts.slice(0,3))}
+  let mel=72;
+  function scheduleBar(t){
+    const c=prog[bar%8],n=prog[(bar+1)%8],hum=()=>(Math.random()-.5)*.012;
+    // walking bass
+    let r=c.r;if(Math.abs(r-prevBass)>7)r+=r<prevBass?12:0;if(r>50)r-=12;
+    const b2=near(c.ct,r,33,50),b3=near(c.sc,b2,33,50),tgt=n.r,b4=Math.random()<.6?tgt+(b3>tgt?1:-1):near(n.ct,b3,33,50);
+    [r,b2,b3,b4].forEach((m,i)=>bass(m,t+i*B+hum()));prevBass=b4;
+    // comping
+    const pats=[[0,1+SW],[SW,2+SW],[0,2],[1+SW,3],[SW,3+SW],[0]];
+    pick(pats).forEach(p=>{const tt=t+p*B+hum(),vel=.05+Math.random()*.025;c.v.forEach((m,i)=>rhodes(m,tt+i*.012,vel))});
+    // drums: ride, hat, brushes, feathered kick
+    [0,1,1+SW,2,3,3+SW].forEach((p,i)=>noise(t+p*B+hum(),'highpass',6500,.7,.002,i%3==2?.035:.055,.32,true));
+    [1,3].forEach(p=>{noise(t+p*B,'highpass',8000,1,.001,.035,.05);noise(t+p*B,'bandpass',2200,.8,.03,.05,.2)});
+    for(let i=0;i<4;i++){const o=ctx.createOscillator(),g=ctx.createGain(),tt=t+i*B;o.frequency.setValueAtTime(70,tt);o.frequency.exponentialRampToValueAtTime(42,tt+.15);o.connect(g);g.connect(bus);env(g,tt,.005,i?.06:.1,.2);o.start(tt);o.stop(tt+.3)}
+    // sparse vibraphone phrases
+    if(Math.random()<.5){const steps=[0,SW,1,1+SW,2,2+SW,3,3+SW].filter(()=>Math.random()<.45);
+      steps.forEach(p=>{mel=near(Math.random()<.6?c.ct:c.sc,mel+pick([-3,-2,-1,1,2,3]),65,84);vibes(mel,t+p*B+hum())})}
+    bar++;
+  }
+  function loop(){while(next<ctx.currentTime+.4){scheduleBar(next);next+=4*B}}
+  async function play(){
+    if(!ctx)setup();await ctx.resume();next=ctx.currentTime+.15;
+    out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setValueAtTime(out.gain.value,ctx.currentTime);out.gain.linearRampToValueAtTime(.8,ctx.currentTime+2.5);
+    loop();timer=setInterval(loop,100);
+  }
+  function stop(){clearInterval(timer);const t=ctx.currentTime;out.gain.cancelScheduledValues(t);out.gain.setValueAtTime(out.gain.value,t);out.gain.linearRampToValueAtTime(0,t+.8);setTimeout(()=>{if(!on)ctx.suspend()},900)}
+  btn.addEventListener('click',()=>{on=!on;btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',on);lbl.textContent=on?'Pause the record':'Play the record';btn.setAttribute('aria-label',lbl.textContent);try{on?play():stop()}catch(e){}});
+  btn.setAttribute('aria-label','Play the record');
+}
+</script>
+<script>
+{
+  const fr=document.getElementById('frame');
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(([e])=>fr.classList.toggle('idle',!e.isIntersecting));io.observe(fr)}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)fr.classList.add('idle')});
+}
+</script>
+<script>
+{
+  const msgs={reserve:"Thank you. Your request has been received, and we will call to confirm your table.",member:"Thank you. Your application will be read, and we will be in touch."};
+  const today=new Date(),pad=n=>String(n).padStart(2,'0');
+  const iso=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+  document.querySelectorAll('input[type=date]').forEach(i=>{i.min=iso;i.value=iso});
+  document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{const d=document.getElementById(b.dataset.open);if(d&&d.showModal)d.showModal()}));
+  document.querySelectorAll('dialog').forEach(d=>{
+    const body=d.querySelector('.body'),orig=body.innerHTML;
+    d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
+    d.addEventListener('close',()=>{body.innerHTML=orig;bind()});
+    function bind(){
+      const f=body.querySelector('form');
+      body.querySelectorAll('input[type=date]').forEach(i=>{i.min=iso;i.value=iso});
+      f.addEventListener('submit',e=>{
+        e.preventDefault();
+        const t=document.createElement('div');t.className='done';
+        const h=document.createElement('h3');h.textContent='Noted.';
+        const p=document.createElement('p');p.textContent=msgs[d.id];
+        const s=document.createElement('small');s.textContent='Preview: this form is not yet connected to a booking or email service.';
+        t.append(h,p,s);body.replaceChildren(t);
+      });
+    }
+    bind();
+  });
+}
+</script>
+</body>
+</html>
