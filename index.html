@@ -156,6 +156,9 @@ select option{background:#0d0b08}
 .f .btn{margin-top:10px;width:100%}
 .x{position:absolute;top:10px;right:12px;width:44px;height:44px;background:none;border:0;color:var(--mute);font-size:28px;cursor:pointer;line-height:1}
 .x:hover{color:var(--gold2)}
+.agree{display:flex;align-items:flex-start;gap:12px;color:var(--ivory);font-size:17px;line-height:1.4;cursor:pointer}
+.agree input{width:20px;height:20px;min-height:0;margin:3px 0 0;padding:0;flex:none;accent-color:var(--gold)}
+.agree a{color:var(--gold2)}
 .done{text-align:center}.done p{margin:0 0 8px}
 .done small{display:block;margin-top:18px;color:var(--mute);font-size:14px}
 </style>
@@ -173,6 +176,8 @@ select option{background:#0d0b08}
         <label>Guests<select name="guests"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
       </div>
       <label>Membership number (if any)<input name="member"></label>
+      <input type="hidden" name="form" value="reservation">
+      <input name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <button class="btn solid" type="submit">Request a Table</button>
     </form>
   </div>
@@ -192,6 +197,8 @@ select option{background:#0d0b08}
       <label>Occupation<input name="work"></label>
       <label>Introduced by<input name="ref" placeholder="A current member, if any"></label>
       <label>Why SALON?<textarea name="why"></textarea></label>
+      <label class="agree"><input type="checkbox" name="rules" value="Yes" required><span>I have read and agree to the <a href="#rules" data-close>house rules</a>.</span></label>
+      <input type="hidden" name="form" value="member">
       <input name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <button class="btn solid" type="submit">Apply</button>
     </form>
@@ -311,8 +318,8 @@ select option{background:#0d0b08}
 </script>
 <script>
 {
-  /* Membership applications go to the Google Sheet via its Apps Script web app. */
-  const SHEET_URL='https://script.google.com/macros/s/AKfycbx3SHY8DFOqfNHVVrWuMiTUOZS7bagjjFollM3LbHz0a7f0SaDqgny52MtMa8jLvbaf/exec';
+  /* Membership applications and table requests go to the SALON Members and Reservations sheet via its Apps Script web app. */
+  const SHEET_URL='https://script.google.com/macros/s/AKfycbyu8p2iQ6Wxj5MzGFz0prLpZJk0ue5W5X2CBshLNYklonA_g8xtVmCZ9S7hv7twJibF/exec';
   const msgs={reserve:"Thank you. Your request has been received, and we will call to confirm your table.",member:"Thank you. Your application will be read, and we will be in touch."};
   const today=new Date(),pad=n=>String(n).padStart(2,'0');
   const iso=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
@@ -334,15 +341,15 @@ select option{background:#0d0b08}
           if(note){const s=document.createElement('small');s.textContent=note;t.append(s)}
           body.replaceChildren(t);
         };
-        if(d.id==='member'&&SHEET_URL){
+        if(SHEET_URL){
           const btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Sending…';
           try{
             await fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams(new FormData(f))});
-            done('Noted.',msgs.member);
+            done('Noted.',msgs[d.id]);
           }catch(err){
-            btn.disabled=false;btn.textContent='Apply';
+            btn.disabled=false;btn.textContent=d.id==='member'?'Apply':'Request a Table';
             let m=f.querySelector('.err');if(!m){m=document.createElement('p');m.className='err';m.style.cssText='margin:0;color:#e6a08a;font-size:16px';f.append(m)}
-            m.textContent='Your application could not be sent. Please check your connection and try again.';
+            m.textContent='Your request could not be sent. Please check your connection and try again.';
           }
           return;
         }
