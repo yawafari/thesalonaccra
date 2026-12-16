@@ -192,6 +192,7 @@ select option{background:#0d0b08}
       <label>Occupation<input name="work"></label>
       <label>Introduced by<input name="ref" placeholder="A current member, if any"></label>
       <label>Why SALON?<textarea name="why"></textarea></label>
+      <input name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <button class="btn solid" type="submit">Apply</button>
     </form>
   </div>
@@ -310,6 +311,8 @@ select option{background:#0d0b08}
 </script>
 <script>
 {
+  /* Membership applications go to the Google Sheet via its Apps Script web app. */
+  const SHEET_URL='https://script.google.com/macros/s/AKfycbx3SHY8DFOqfNHVVrWuMiTUOZS7bagjjFollM3LbHz0a7f0SaDqgny52MtMa8jLvbaf/exec';
   const msgs={reserve:"Thank you. Your request has been received, and we will call to confirm your table.",member:"Thank you. Your application will be read, and we will be in touch."};
   const today=new Date(),pad=n=>String(n).padStart(2,'0');
   const iso=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
@@ -322,13 +325,28 @@ select option{background:#0d0b08}
     function bind(){
       const f=body.querySelector('form');
       body.querySelectorAll('input[type=date]').forEach(i=>{i.min=iso;i.value=iso});
-      f.addEventListener('submit',e=>{
+      f.addEventListener('submit',async e=>{
         e.preventDefault();
-        const t=document.createElement('div');t.className='done';
-        const h=document.createElement('h3');h.textContent='Noted.';
-        const p=document.createElement('p');p.textContent=msgs[d.id];
-        const s=document.createElement('small');s.textContent='Preview: this form is not yet connected to a booking or email service.';
-        t.append(h,p,s);body.replaceChildren(t);
+        const done=(title,text,note)=>{
+          const t=document.createElement('div');t.className='done';
+          const h=document.createElement('h3');h.textContent=title;
+          const p=document.createElement('p');p.textContent=text;t.append(h,p);
+          if(note){const s=document.createElement('small');s.textContent=note;t.append(s)}
+          body.replaceChildren(t);
+        };
+        if(d.id==='member'&&SHEET_URL){
+          const btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Sending…';
+          try{
+            await fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams(new FormData(f))});
+            done('Noted.',msgs.member);
+          }catch(err){
+            btn.disabled=false;btn.textContent='Apply';
+            let m=f.querySelector('.err');if(!m){m=document.createElement('p');m.className='err';m.style.cssText='margin:0;color:#e6a08a;font-size:16px';f.append(m)}
+            m.textContent='Your application could not be sent. Please check your connection and try again.';
+          }
+          return;
+        }
+        done('Noted.',msgs[d.id],'Preview: this form is not yet connected to a booking or email service.');
       });
     }
     bind();
