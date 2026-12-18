@@ -34,7 +34,13 @@ input:focus{outline:none;border-bottom-color:var(--gold2)}
 .err{color:var(--bad);min-height:1.5em;margin:12px 0 0;text-align:center}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 14px;border-bottom:1px solid var(--line)}
 .top img{width:96px}
-.top span{color:var(--mute);font-size:16px}
+.who{background:none;border:0;color:var(--mute);font-size:16px;min-height:44px;padding:0 6px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.who:hover{color:var(--gold2)}
+.acct{border-bottom:1px solid var(--line);padding:4px 0 18px}
+.acct .acts{margin-top:18px}
+.acct .msg{min-height:1.4em;margin:10px 0 0}
+.acct .msg.good{color:var(--ok)}
+.acct .msg.badm{color:var(--bad)}
 .tabs{display:flex;gap:8px;margin:16px 0}
 .tabs button{flex:1;min-height:46px;border:1px solid var(--line);background:none;color:var(--mute);font-size:18px;cursor:pointer}
 .tabs button[aria-selected=true]{border-color:var(--gold);color:var(--gold2);background:rgba(201,164,90,.08)}
@@ -80,7 +86,18 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
   </section>
 
   <section id="app" hidden>
-    <div class="top"><img src="/logo-mail.png" alt="SALON"><span id="who"></span><button class="btn small ghost" id="out">Sign out</button></div>
+    <div class="top"><img src="/logo-mail.png" alt="SALON"><button class="who" id="who" type="button" aria-expanded="false" aria-controls="acct"></button><button class="btn small ghost" id="out">Sign out</button></div>
+    <form class="acct" id="acct" hidden autocomplete="off">
+      <h2>Change your PIN</h2>
+      <label for="p0">Current PIN</label>
+      <input id="p0" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" required>
+      <label for="p1">New PIN (4 to 8 digits)</label>
+      <input id="p1" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" required>
+      <label for="p2">New PIN again</label>
+      <input id="p2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" required>
+      <div class="acts"><button class="btn solid small" type="submit" id="psave">Save new PIN</button><button class="btn ghost small" type="button" id="pcancel">Cancel</button></div>
+      <p class="msg" id="pmsg" role="status"></p>
+    </form>
     <div class="tabs" role="tablist">
       <button role="tab" id="t-search" aria-selected="true">Find a guest</button>
       <button role="tab" id="t-tonight" aria-selected="false">Tonight</button>
@@ -120,7 +137,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
     staffLogout: t => ({ api: 'logout', token: t }),
     doorSearch: (t, q) => ({ api: 'search', token: t, q }),
     doorTonight: t => ({ api: 'tonight', token: t }),
-    doorAction: (t, kind, row, action) => ({ api: 'action', token: t, kind, row, action })
+    doorAction: (t, kind, row, action) => ({ api: 'action', token: t, kind, row, action }),
+    changePin: (t, current, next) => ({ api: 'pin', token: t, current, next })
   };
   async function run(fn, ...args) {
     const r = await fetch(API, { method: 'POST', body: new URLSearchParams(CALLS[fn](...args)) });
@@ -146,7 +164,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
     ($('em').value ? $('pin') : $('em')).focus();
   }
   function showApp() {
-    $('login').hidden = true; $('app').hidden = false; $('who').textContent = who;
+    $('login').hidden = true; $('app').hidden = false; $('who').textContent = who + ' · PIN'; closeAcct();
     if (pending) { $('q').value = pending; pending = ''; }
     if ($('q').value.trim()) search(); else $('q').focus();
   }
@@ -169,6 +187,27 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
     finally { b.disabled = false; b.textContent = 'Sign in'; }
   });
   $('out').addEventListener('click', () => signOut(false));
+
+  function closeAcct() { $('acct').hidden = true; $('who').setAttribute('aria-expanded', 'false'); $('acct').reset(); $('pmsg').textContent = ''; }
+  $('who').addEventListener('click', () => {
+    if (!$('acct').hidden) return closeAcct();
+    $('acct').hidden = false; $('who').setAttribute('aria-expanded', 'true'); $('p0').focus();
+  });
+  $('pcancel').addEventListener('click', closeAcct);
+  $('acct').addEventListener('submit', async e => {
+    e.preventDefault();
+    const m = $('pmsg'), b = $('psave'), a = $('p0').value.trim(), n = $('p1').value.trim();
+    m.className = 'msg badm';
+    if (!/^\d{4,8}$/.test(n)) { m.textContent = 'The new PIN must be 4 to 8 digits.'; return; }
+    if (n !== $('p2').value.trim()) { m.textContent = 'The two new PINs do not match.'; return; }
+    b.disabled = true; m.textContent = '';
+    try {
+      const r = await run('changePin', token, a, n);
+      m.className = 'msg ' + (r.ok ? 'good' : 'badm'); m.textContent = r.msg;
+      if (r.ok) { $('acct').reset(); setTimeout(closeAcct, 2200); }
+    } catch (err) { if (!authFail(err)) m.textContent = 'Could not save. Try again.'; }
+    finally { b.disabled = false; }
+  });
 
   function tab(name) {
     $('t-search').setAttribute('aria-selected', name === 'search');
