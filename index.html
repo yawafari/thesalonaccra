@@ -159,6 +159,8 @@ select option{background:#0d0b08}
 .agree{display:flex;align-items:flex-start;gap:12px;color:var(--ivory);font-size:17px;line-height:1.4;cursor:pointer}
 .agree input{width:20px;height:20px;min-height:0;margin:3px 0 0;padding:0;flex:none;accent-color:var(--gold)}
 .agree a{color:var(--gold2)}
+.slotmsg{margin:0;min-height:0;color:var(--gold2);font-style:italic;font-size:16px}.slotmsg:empty{display:none}
+select option:disabled{color:#6f6656}
 .done{text-align:center}.done p{margin:0 0 8px}
 .done small{display:block;margin-top:18px;color:var(--mute);font-size:14px}
 </style>
@@ -166,16 +168,20 @@ select option{background:#0d0b08}
   <button class="x" data-close aria-label="Close">×</button>
   <div class="body">
     <h3 id="rt">Reservations</h3>
-    <p class="note">Seating is limited. We will confirm by phone.</p>
+    <p class="note">Seating is limited. We will confirm your table by email.</p>
     <form class="f">
       <label>Name<input name="name" required autocomplete="name"></label>
-      <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+      <div class="row">
+        <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+        <label>Email<input name="email" type="email" required autocomplete="email"></label>
+      </div>
       <div class="row">
         <label>Date<input name="date" type="date" required></label>
-        <label>Time<select name="time" required><option>19:00</option><option>20:00</option><option selected>21:00</option><option>22:00</option><option>23:00</option></select></label>
+        <label>Time<select name="time" required><option value="19:00">19:00</option><option value="20:00">20:00</option><option value="21:00" selected>21:00</option><option value="22:00">22:00</option><option value="23:00">23:00</option></select></label>
         <label>Guests<select name="guests"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
       </div>
       <label>Membership number (if any)<input name="member"></label>
+      <p class="slotmsg" aria-live="polite"></p>
       <input type="hidden" name="form" value="reservation">
       <input name="company" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <button class="btn solid" type="submit">Request a Table</button>
@@ -320,10 +326,45 @@ select option{background:#0d0b08}
 {
   /* Membership applications and table requests go to the SALON Members and Reservations sheet via its Apps Script web app. */
   const SHEET_URL='https://script.google.com/macros/s/AKfycbyu8p2iQ6Wxj5MzGFz0prLpZJk0ue5W5X2CBshLNYklonA_g8xtVmCZ9S7hv7twJibF/exec';
-  const msgs={reserve:"Thank you. Your request has been received, and we will call to confirm your table.",member:"Thank you. Your application will be read, and we will be in touch."};
+  const msgs={reserve:"Thank you. We have your request. Your confirmation, with your booking code, will arrive by email.",member:"Thank you. Your application will be read, and we will be in touch."};
   const today=new Date(),pad=n=>String(n).padStart(2,'0');
   const iso=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
   document.querySelectorAll('input[type=date]').forEach(i=>{i.min=iso;i.value=iso});
+  /* Grey out time slots that are full for the chosen date and party size. */
+  function slots(f){
+    const date=f.elements.date,time=f.elements.time,guests=f.elements.guests,msg=f.querySelector('.slotmsg'),btn=f.querySelector('[type=submit]');
+    let left=null,seq=0;
+    const apply=()=>{
+      msg.textContent='';btn.disabled=false;
+      if(!left)return;
+      const g=Number(guests.value)||1;let firstOpen=null;
+      [...time.options].forEach(o=>{
+        const n=left[o.value];const full=n!==undefined&&n<g;
+        o.disabled=full;o.textContent=o.value+(full?(n===0?' · full':' · '+n+' left'):'');
+        if(!full&&firstOpen===null)firstOpen=o.value;
+      });
+      if(time.selectedOptions[0]&&time.selectedOptions[0].disabled&&firstOpen)time.value=firstOpen;
+      if(firstOpen===null){msg.textContent='We are fully booked for '+g+(g===1?' guest':' guests')+' that evening. Please choose another date.';btn.disabled=true;}
+    };
+    const load=async()=>{
+      const my=++seq;left=null;apply();
+      if(!SHEET_URL||!date.value)return;
+      try{
+        const r=await fetch(SHEET_URL+'?action=slots&date='+encodeURIComponent(date.value));
+        const j=await r.json();
+        if(my===seq&&j&&j.ok&&j.slots){
+          const keys=Object.keys(j.slots);
+          if(keys.length&&keys.join()!==[...time.options].map(o=>o.value).join()){
+            const cur=time.value;time.replaceChildren(...keys.map(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;return o}));
+            time.value=keys.includes(cur)?cur:keys[Math.min(2,keys.length-1)];
+          }
+          left=j.slots;apply();
+        }
+      }catch(e){/* availability unavailable: the sheet still checks every request */}
+    };
+    date.addEventListener('change',load);guests.addEventListener('change',apply);
+    load();
+  }
   document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{const d=document.getElementById(b.dataset.open);if(d&&d.showModal)d.showModal()}));
   document.querySelectorAll('dialog').forEach(d=>{
     const body=d.querySelector('.body'),orig=body.innerHTML;
@@ -332,6 +373,7 @@ select option{background:#0d0b08}
     function bind(){
       const f=body.querySelector('form');
       body.querySelectorAll('input[type=date]').forEach(i=>{i.min=iso;i.value=iso});
+      if(d.id==='reserve')slots(f);
       f.addEventListener('submit',async e=>{
         e.preventDefault();
         const done=(title,text,note)=>{
