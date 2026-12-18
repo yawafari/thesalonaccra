@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>SALON · Staff</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#080706">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SALON Staff">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+/* SALON staff screen (thesalonaccra.com/staff): sign in, find a guest, confirm, check in. Data comes from the Google Sheet via the Apps Script API. */
+:root{--bg:#080706;--card:#100d0a;--gold:#c9a45a;--gold2:#e6c98a;--ivory:#e9e1d2;--mute:#9a8f7c;--line:rgba(201,164,90,.25);--ok:#8cc79a;--warn:#e3b65f;--bad:#e5806f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ivory);font:18px/1.5 "Cormorant Garamond",Georgia,serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:16px 16px 80px}
+.logo{display:block;width:150px;height:auto;margin:10px auto 0}
+h1{font-weight:400;color:var(--gold2);font-size:30px;line-height:1.1;margin:22px 0 4px;text-align:center}
+.sub{color:var(--mute);text-align:center;margin:0 0 24px;font-style:italic}
+label{display:block;color:var(--mute);font-size:16px;margin:16px 0 4px}
+input{width:100%;min-height:50px;padding:10px 0;background:transparent;border:0;border-bottom:1px solid var(--line);font-size:20px;border-radius:0}
+input:focus{outline:none;border-bottom-color:var(--gold2)}
+.btn{min-height:48px;padding:0 20px;border:1px solid var(--gold);background:transparent;color:var(--gold2);font-size:18px;cursor:pointer}
+.btn.solid{background:var(--gold);color:#0b0907}
+.btn.small{min-height:44px;padding:0 14px;font-size:16px}
+.btn.ghost{border-color:var(--line);color:var(--mute)}
+.btn:disabled{opacity:.5}
+.btn:focus-visible,input:focus-visible{outline:1px solid var(--gold2);outline-offset:3px}
+.full{width:100%;margin-top:26px}
+.err{color:var(--bad);min-height:1.5em;margin:12px 0 0;text-align:center}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 14px;border-bottom:1px solid var(--line)}
+.top img{width:96px}
+.top span{color:var(--mute);font-size:16px}
+.tabs{display:flex;gap:8px;margin:16px 0}
+.tabs button{flex:1;min-height:46px;border:1px solid var(--line);background:none;color:var(--mute);font-size:18px;cursor:pointer}
+.tabs button[aria-selected=true]{border-color:var(--gold);color:var(--gold2);background:rgba(201,164,90,.08)}
+.search{position:sticky;top:0;background:var(--bg);padding:6px 0 10px;z-index:2}
+.search input{font-size:24px}
+.hint{color:var(--mute);font-size:15px;margin:6px 0 0}
+h2{font-weight:400;color:var(--gold);font-size:17px;margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin:0 0 10px}
+.row1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.name{font-size:23px;line-height:1.2;color:var(--ivory)}
+.pill{flex:none;font-size:15px;padding:3px 10px;border:1px solid currentColor;white-space:nowrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.pending{color:var(--mute)}
+.meta{color:var(--ivory);margin-top:4px;font-size:18px}
+.meta b{font-weight:500;color:var(--gold2)}
+.det{color:var(--mute);font-size:16px;margin-top:2px;overflow-wrap:anywhere}
+.det a{color:var(--mute);white-space:nowrap}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.empty{color:var(--mute);font-style:italic;padding:10px 0}
+.sum{display:flex;gap:18px;color:var(--mute);margin:4px 0 6px}
+.sum b{color:var(--gold2);font-weight:500;font-size:22px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#0b0907;padding:12px 18px;max-width:90vw;font-size:17px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="login" hidden>
+    <img class="logo" src="/logo-mail.png" alt="SALON">
+    <h1>Door</h1>
+    <p class="sub">Staff only. Sign in with your email and PIN.</p>
+    <form id="lf" autocomplete="on">
+      <label for="em">Email</label>
+      <input id="em" type="email" autocomplete="username" required>
+      <label for="pin">PIN</label>
+      <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" required>
+      <button class="btn solid full" type="submit" id="lb">Sign in</button>
+      <p class="err" id="lerr" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="top"><img src="/logo-mail.png" alt="SALON"><span id="who"></span><button class="btn small ghost" id="out">Sign out</button></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-search" aria-selected="true">Find a guest</button>
+      <button role="tab" id="t-tonight" aria-selected="false">Tonight</button>
+    </div>
+
+    <div id="p-search">
+      <div class="search">
+        <input id="q" type="search" placeholder="Name, phone, code or member no." autocomplete="off" autocapitalize="off" enterkeyhint="search">
+        <p class="hint">Or scan the guest's QR code with your phone camera.</p>
+      </div>
+      <div id="res"></div>
+    </div>
+
+    <div id="p-tonight" hidden>
+      <h2 id="tdate"></h2>
+      <div class="sum" id="tsum"></div>
+      <div id="tlist"></div>
+    </div>
+  </section>
+
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const KEY = 'salon_door';
+  let token = '', who = '', pending = '', timer = 0, tonightTimer = 0;
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } },
+    set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} },
+    clear() { try { localStorage.removeItem(KEY); } catch (e) {} }
+  };
+  const API = 'https://script.google.com/macros/s/AKfycbyu8p2iQ6Wxj5MzGFz0prLpZJk0ue5W5X2CBshLNYklonA_g8xtVmCZ9S7hv7twJibF/exec';
+  const CALLS = {
+    staffLogin: (email, pin) => ({ api: 'login', email, pin }),
+    staffLogout: t => ({ api: 'logout', token: t }),
+    doorSearch: (t, q) => ({ api: 'search', token: t, q }),
+    doorTonight: t => ({ api: 'tonight', token: t }),
+    doorAction: (t, kind, row, action) => ({ api: 'action', token: t, kind, row, action })
+  };
+  async function run(fn, ...args) {
+    const r = await fetch(API, { method: 'POST', body: new URLSearchParams(CALLS[fn](...args)) });
+    const j = await r.json();
+    if (j && j.error === 'AUTH') throw new Error('AUTH');
+    if (j && j.error) throw new Error(j.error);
+    return j;
+  }
+  function authFail(err) {
+    if (String(err && err.message || err).indexOf('AUTH') > -1) { signOut(true); return true; }
+    toast('Something went wrong. Try again.'); return false;
+  }
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600);
+  }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function showLogin(msg) {
+    $('app').hidden = true; $('login').hidden = false;
+    $('lerr').textContent = msg || '';
+    const s = store.get(); if (s.email) $('em').value = s.email;
+    ($('em').value ? $('pin') : $('em')).focus();
+  }
+  function showApp() {
+    $('login').hidden = true; $('app').hidden = false; $('who').textContent = who;
+    if (pending) { $('q').value = pending; pending = ''; }
+    if ($('q').value.trim()) search(); else $('q').focus();
+  }
+  function signOut(expired) {
+    if (token && !expired) run('staffLogout', token).catch(() => {});
+    token = ''; const s = store.get(); store.set({ email: s.email });
+    clearInterval(tonightTimer);
+    showLogin(expired ? 'Your session ended. Please sign in again.' : '');
+  }
+
+  $('lf').addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = $('lb'); b.disabled = true; b.textContent = 'Signing in…'; $('lerr').textContent = '';
+    try {
+      const r = await run('staffLogin', $('em').value, $('pin').value);
+      if (!r.ok) { $('lerr').textContent = r.msg; return; }
+      token = r.token; who = r.name; store.set({ email: $('em').value.trim(), token, who });
+      $('pin').value = ''; showApp();
+    } catch (err) { $('lerr').textContent = 'Could not reach the sheet. Check the connection.'; }
+    finally { b.disabled = false; b.textContent = 'Sign in'; }
+  });
+  $('out').addEventListener('click', () => signOut(false));
+
+  function tab(name) {
+    $('t-search').setAttribute('aria-selected', name === 'search');
+    $('t-tonight').setAttribute('aria-selected', name === 'tonight');
+    $('p-search').hidden = name !== 'search'; $('p-tonight').hidden = name !== 'tonight';
+    clearInterval(tonightTimer);
+    if (name === 'tonight') { tonight(); tonightTimer = setInterval(tonight, 60000); } else $('q').focus();
+  }
+  $('t-search').addEventListener('click', () => tab('search'));
+  $('t-tonight').addEventListener('click', () => tab('tonight'));
+
+  $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 350); });
+  $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); search(); } });
+
+  let seq = 0;
+  async function search() {
+    const q = $('q').value.trim(), my = ++seq, res = $('res');
+    if (q.length < 2) { res.replaceChildren(); return; }
+    res.replaceChildren(el('p', 'empty', 'Searching…'));
+    try {
+      const r = await run('doorSearch', token, q);
+      if (my !== seq) return;
+      res.replaceChildren();
+      if (!r.members.length && !r.bookings.length) {
+        res.append(el('p', 'empty', 'No member or upcoming booking found for “' + q + '”.')); return;
+      }
+      if (r.members.length) { res.append(el('h2', '', 'Members')); r.members.forEach(m => res.append(memberCard(m))); }
+      if (r.bookings.length) { res.append(el('h2', '', 'Bookings')); r.bookings.forEach(b => res.append(bookingCard(b))); }
+    } catch (err) { if (my === seq && !authFail(err)) res.replaceChildren(el('p', 'empty', 'Could not search. Try again.')); }
+  }
+
+  async function tonight() {
+    try {
+      const r = await run('doorTonight', token);
+      $('tdate').textContent = r.date;
+      const sum = $('tsum'); sum.replaceChildren();
+      const a = el('span'); a.append(el('b', '', String(r.guests)), document.createTextNode(' guests booked'));
+      const b = el('span'); b.append(el('b', '', String(r.arrived)), document.createTextNode(' arrived'));
+      sum.append(a, b);
+      const list = $('tlist'); list.replaceChildren();
+      if (!r.bookings.length) list.append(el('p', 'empty', 'No bookings for tonight yet.'));
+      r.bookings.forEach(x => list.append(bookingCard(x)));
+    } catch (err) { authFail(err); }
+  }
+
+  const tone = s => ({ Confirmed: 'ok', Arrived: 'ok', Requested: 'warn', Waitlist: 'warn', Cancelled: 'bad', 'No-show': 'bad' })[s] || 'pending';
+
+  function bookingCard(b) {
+    const c = el('div', 'card');
+    const r1 = el('div', 'row1');
+    r1.append(el('div', 'name', b.name), el('span', 'pill ' + tone(b.status), b.status === 'Arrived' && b.arrived ? 'Arrived ' + b.arrived : b.status));
+    const meta = el('div', 'meta');
+    const t = el('b', '', b.time);
+    meta.append(document.createTextNode((b.today ? 'Tonight' : b.date) + ' · '), t, document.createTextNode(' · ' + b.guests + (b.guests === '1' ? ' guest' : ' guests')));
+    const det = el('div', 'det');
+    det.append(document.createTextNode([b.code, b.memberNo && ('Member ' + b.memberNo)].filter(Boolean).join(' · ')));
+    if (b.phone) { det.append(document.createTextNode(b.code || b.memberNo ? ' · ' : '')); const a = el('a', '', b.phone); a.href = 'tel:' + b.phone.replace(/[^\d+]/g, ''); det.append(a); }
+    c.append(r1, meta, det);
+    if (b.notes) c.append(el('div', 'det', b.notes));
+    const acts = el('div', 'acts');
+    if (b.status === 'Requested' || b.status === 'Waitlist') acts.append(actBtn('Confirm', 'solid', 'booking', b.row, 'confirm', c));
+    if (b.today && (b.status === 'Confirmed' || b.status === 'Requested')) acts.append(actBtn('Check in', b.status === 'Confirmed' ? 'solid' : '', 'booking', b.row, 'arrive', c));
+    if (b.today && b.status === 'Confirmed') acts.append(actBtn('No-show', 'ghost', 'booking', b.row, 'noshow', c));
+    if (acts.children.length) c.append(acts);
+    return c;
+  }
+
+  function memberCard(m) {
+    const c = el('div', 'card');
+    const r1 = el('div', 'row1');
+    r1.append(el('div', 'name', m.name), el('span', 'pill ' + m.state, m.label));
+    const meta = el('div', 'meta');
+    meta.append(el('b', '', m.no || 'No member number yet'));
+    if (m.renewal) meta.append(document.createTextNode(' · renews ' + m.renewal));
+    c.append(r1, meta);
+    const bits = [m.lastVisit && ('Last visit ' + m.lastVisit)].filter(Boolean);
+    const det = el('div', 'det', bits.join(' · '));
+    if (m.phone) { if (bits.length) det.append(document.createTextNode(' · ')); const a = el('a', '', m.phone); a.href = 'tel:' + m.phone.replace(/[^\d+]/g, ''); det.append(a); }
+    if (det.childNodes.length) c.append(det);
+    if (m.notes) c.append(el('div', 'det', m.notes));
+    if (m.state === 'ok') { const acts = el('div', 'acts'); acts.append(actBtn('Log visit', '', 'member', m.row, 'visit', c)); c.append(acts); }
+    return c;
+  }
+
+  function actBtn(label, cls, kind, row, action, card) {
+    const b = el('button', 'btn small ' + cls, label); b.type = 'button';
+    b.addEventListener('click', async () => {
+      card.querySelectorAll('button').forEach(x => x.disabled = true);
+      try {
+        const r = await run('doorAction', token, kind, row, action);
+        toast(r.msg);
+        card.replaceWith(kind === 'member' ? memberCard(r.item) : bookingCard(r.item));
+        if (!$('p-tonight').hidden) tonight();
+      } catch (err) { if (!authFail(err)) card.querySelectorAll('button').forEach(x => x.disabled = false); }
+    });
+    return b;
+  }
+
+  function start(params) {
+    const p = params || {};
+    const v = (p.code || p.member || '').toString().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+    if (v) pending = v;
+    const s = store.get();
+    if (s.token) { token = s.token; who = s.who || ''; showApp(); } else showLogin();
+  }
+  start(Object.fromEntries(new URLSearchParams(location.search)));
+  if (location.search) history.replaceState(null, '', location.pathname);
+}
+</script>
+</body>
+</html>
