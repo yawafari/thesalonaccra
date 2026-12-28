@@ -42,7 +42,22 @@ input:focus{outline:none;border-bottom-color:var(--gold2)}
 .acct .msg.good{color:var(--ok)}
 .acct .msg.badm{color:var(--bad)}
 .tabs{display:flex;gap:8px;margin:16px 0}
-.tabs button{flex:1;min-height:46px;border:1px solid var(--line);background:none;color:var(--mute);font-size:18px;cursor:pointer}
+.tabs button{flex:1;min-height:46px;border:1px solid var(--line);background:none;color:var(--mute);font-size:17px;cursor:pointer;padding:0 6px}
+.ihead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 6px}
+.ihead h2{margin:0}
+.iform{border:1px solid var(--line);background:var(--card);padding:6px 16px 18px;margin:8px 0 16px}
+.iform h2{margin-top:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 14px}
+textarea{width:100%;min-height:70px;padding:10px 0;background:transparent;border:0;border-bottom:1px solid var(--line);font:inherit;font-size:18px;color:inherit;resize:vertical;border-radius:0}
+textarea:focus{outline:none;border-bottom-color:var(--gold2)}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,6em);gap:0 12px;align-items:end}
+.mgrid .ch{color:var(--mute);font-size:15px;padding-top:10px}
+.mgrid .cl{grid-column:1/-1;color:var(--gold);font-size:16px;padding-top:14px}
+.mgrid input{font-size:17px;min-height:44px}
+.amt{font-size:22px;color:var(--gold2)}
+.inote{color:var(--warn);font-size:16px;margin-top:6px}
+.decide{margin-top:12px}
+.decide textarea{min-height:54px;font-size:17px}
 .tabs button[aria-selected=true]{border-color:var(--gold);color:var(--gold2);background:rgba(201,164,90,.08)}
 .search{position:sticky;top:0;background:var(--bg);padding:6px 0 10px;z-index:2}
 .search input{font-size:24px}
@@ -101,6 +116,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
     <div class="tabs" role="tablist">
       <button role="tab" id="t-search" aria-selected="true">Find a guest</button>
       <button role="tab" id="t-tonight" aria-selected="false">Tonight</button>
+      <button role="tab" id="t-inv" aria-selected="false">Invoices</button>
     </div>
 
     <div id="p-search">
@@ -115,6 +131,35 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
       <h2 id="tdate"></h2>
       <div class="sum" id="tsum"></div>
       <div id="tlist"></div>
+    </div>
+
+    <div id="p-inv" hidden>
+      <div class="ihead"><h2>Invoices</h2><button class="btn small solid" type="button" id="inew">New invoice</button></div>
+      <form class="iform" id="iform" hidden novalidate>
+        <h2 id="ititle">New invoice</h2>
+        <input type="hidden" id="i-no">
+        <label for="i-client">Client name</label><input id="i-client" required autocomplete="off">
+        <label for="i-company">Company (optional)</label><input id="i-company" autocomplete="off">
+        <div class="two">
+          <div><label for="i-phone">Phone</label><input id="i-phone" type="tel" autocomplete="off"></div>
+          <div><label for="i-email">Email</label><input id="i-email" type="email" autocomplete="off"></div>
+        </div>
+        <div class="two">
+          <div><label for="i-date">Event date</label><input id="i-date" type="date" required></div>
+          <div><label for="i-start">Start</label><input id="i-start" type="time" value="19:00" required></div>
+          <div><label for="i-end">End</label><input id="i-end" type="time" value="23:00" required></div>
+          <div><label for="i-guests">Guests</label><input id="i-guests" type="number" min="1" max="500" inputmode="numeric" required></div>
+        </div>
+        <label for="i-desc">Package description</label><textarea id="i-desc" required></textarea>
+        <label for="i-amount">Total amount (USD)</label><input id="i-amount" inputmode="decimal" required placeholder="2,500.00">
+        <p class="hint" id="i-split"></p>
+        <h2>Menu</h2>
+        <p class="hint">Leave a line empty and it won't appear on the invoice.</p>
+        <div class="mgrid" id="i-menu"><span class="ch">Selection</span><span class="ch">Qty / servings</span></div>
+        <div class="acts"><button class="btn solid small" type="submit" id="isave">Send for approval</button><button class="btn ghost small" type="button" id="icancel">Cancel</button></div>
+        <p class="err" id="ierr" role="alert"></p>
+      </form>
+      <div id="ilist"></div>
     </div>
   </section>
 
@@ -138,7 +183,12 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
     doorSearch: (t, q) => ({ api: 'search', token: t, q }),
     doorTonight: t => ({ api: 'tonight', token: t }),
     doorAction: (t, kind, row, action) => ({ api: 'action', token: t, kind, row, action }),
-    changePin: (t, current, next) => ({ api: 'pin', token: t, current, next })
+    changePin: (t, current, next) => ({ api: 'pin', token: t, current, next }),
+    invList: t => ({ api: 'inv_list', token: t }),
+    invSave: (t, data) => ({ api: 'inv_save', token: t, data: JSON.stringify(data) }),
+    invPdf: (t, no) => ({ api: 'inv_pdf', token: t, no }),
+    invDecide: (t, no, decision, note) => ({ api: 'inv_decide', token: t, no, decision, note }),
+    invSent: (t, no) => ({ api: 'inv_sent', token: t, no })
   };
   async function run(fn, ...args) {
     const r = await fetch(API, { method: 'POST', body: new URLSearchParams(CALLS[fn](...args)) });
@@ -183,6 +233,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
       if (!r.ok) { $('lerr').textContent = r.msg; return; }
       token = r.token; who = r.name; store.set({ email: $('em').value.trim(), token, who });
       $('pin').value = ''; showApp();
+      if (invFocus) tab('inv');
     } catch (err) { $('lerr').textContent = 'Could not reach the sheet. Check the connection.'; }
     finally { b.disabled = false; b.textContent = 'Sign in'; }
   });
@@ -210,14 +261,140 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
   });
 
   function tab(name) {
-    $('t-search').setAttribute('aria-selected', name === 'search');
-    $('t-tonight').setAttribute('aria-selected', name === 'tonight');
-    $('p-search').hidden = name !== 'search'; $('p-tonight').hidden = name !== 'tonight';
+    ['search', 'tonight', 'inv'].forEach(n => { $('t-' + n).setAttribute('aria-selected', name === n); $('p-' + n).hidden = name !== n; });
     clearInterval(tonightTimer);
-    if (name === 'tonight') { tonight(); tonightTimer = setInterval(tonight, 60000); } else $('q').focus();
+    if (name === 'tonight') { tonight(); tonightTimer = setInterval(tonight, 60000); }
+    else if (name === 'inv') invLoad();
+    else $('q').focus();
   }
   $('t-search').addEventListener('click', () => tab('search'));
   $('t-tonight').addEventListener('click', () => tab('tonight'));
+  $('t-inv').addEventListener('click', () => tab('inv'));
+
+  /* ── Invoices: staff fill, managers approve, PDF from the SALON template ── */
+  const COURSES = ['Canapés', '', '', '', 'Food', '', 'Cocktails', 'Wine / bubbles', 'Beer / spirits', 'Soft drinks', 'Water'];
+  let invFocus = '';
+  COURSES.forEach((c, i) => {
+    const a = el('input'); a.id = 'm-sel-' + i; a.setAttribute('aria-label', (c || COURSES.slice(0, i).filter(Boolean).pop()) + ' selection');
+    const b = el('input'); b.id = 'm-qty-' + i; b.setAttribute('aria-label', 'Qty / servings');
+    if (c) $('i-menu').append(el('span', 'cl', c));
+    $('i-menu').append(a, b);
+  });
+  const fmt = n => (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function split() {
+    const n = Number($('i-amount').value.replace(/[^\d.]/g, ''));
+    $('i-split').textContent = n > 0 ? 'Deposit (50%) USD ' + fmt(n / 2) + ' · Balance USD ' + fmt(n - n / 2) : '';
+  }
+  $('i-amount').addEventListener('input', split);
+  $('i-guests').addEventListener('input', () => {
+    const d = $('i-desc'), g = $('i-guests').value;
+    if (!d.dataset.touched && g) d.value = 'Private event package for ' + g + ' guests: exclusive use of SALON for the agreed hours, canapés and drinks as listed under Menu, and still and sparkling water';
+  });
+  $('i-desc').addEventListener('input', () => { $('i-desc').dataset.touched = '1'; });
+
+  function invForm(inv) {
+    const f = $('iform'); f.reset(); $('ierr').textContent = ''; delete $('i-desc').dataset.touched;
+    $('ititle').textContent = inv ? 'Edit ' + inv.no : 'New invoice';
+    $('i-no').value = inv ? inv.no : '';
+    $('isave').textContent = 'Send for approval';
+    if (inv) {
+      $('i-client').value = inv.client; $('i-company').value = inv.company; $('i-phone').value = inv.phone; $('i-email').value = inv.email;
+      $('i-date').value = inv.eventDate; $('i-start').value = inv.start; $('i-end').value = inv.end; $('i-guests').value = inv.guests;
+      $('i-desc').value = inv.description; $('i-desc').dataset.touched = '1'; $('i-amount').value = inv.amount;
+      COURSES.forEach((_, i) => { const m = inv.menu[i] || {}; $('m-sel-' + i).value = m.sel || ''; $('m-qty-' + i).value = m.qty || ''; });
+    } else { $('m-sel-10').value = 'Still and sparkling'; }
+    const t = new Date(); $('i-date').min = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+    split(); f.hidden = false; $('inew').hidden = true; $('i-client').focus();
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function invClose() { $('iform').hidden = true; $('inew').hidden = false; }
+  $('inew').addEventListener('click', () => invForm(null));
+  $('icancel').addEventListener('click', invClose);
+  $('iform').addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = $('isave'); b.disabled = true; b.textContent = 'Sending…'; $('ierr').textContent = '';
+    const data = {
+      no: $('i-no').value, client: $('i-client').value, company: $('i-company').value, phone: $('i-phone').value, email: $('i-email').value,
+      eventDate: $('i-date').value, start: $('i-start').value, end: $('i-end').value, guests: $('i-guests').value,
+      description: $('i-desc').value, amount: $('i-amount').value,
+      menu: COURSES.map((_, i) => ({ sel: $('m-sel-' + i).value, qty: $('m-qty-' + i).value }))
+    };
+    try {
+      const r = await run('invSave', token, data);
+      if (!r.ok) { $('ierr').textContent = r.msg; return; }
+      toast(r.msg); invClose(); invFocus = r.invoice.no; invLoad();
+    } catch (err) { if (!authFail(err)) $('ierr').textContent = 'Could not save. Try again.'; }
+    finally { b.disabled = false; b.textContent = 'Send for approval'; }
+  });
+
+  async function invLoad() {
+    const list = $('ilist');
+    if (!list.children.length) list.append(el('p', 'empty', 'Loading…'));
+    try {
+      const r = await run('invList', token);
+      list.replaceChildren();
+      if (!r.invoices.length) { list.append(el('p', 'empty', 'No invoices yet. Tap New invoice to start one.')); return; }
+      const wait = r.invoices.filter(x => x.canDecide).length;
+      if (wait) list.append(el('p', 'inote', wait + (wait === 1 ? ' invoice is' : ' invoices are') + ' waiting for your approval.'));
+      r.invoices.forEach(x => list.append(invCard(x)));
+      if (invFocus) { const c = list.querySelector('[data-no="' + invFocus + '"]'); if (c) c.scrollIntoView({ block: 'center' }); invFocus = ''; }
+    } catch (err) { if (!authFail(err)) list.replaceChildren(el('p', 'empty', 'Could not load invoices. Try again.')); }
+  }
+  const itone = s => ({ 'Awaiting approval': 'warn', 'Sent back': 'bad', Approved: 'ok', Sent: 'ok' })[s] || 'pending';
+
+  function invCard(x) {
+    const c = el('div', 'card'); c.dataset.no = x.no;
+    const r1 = el('div', 'row1'); r1.append(el('div', 'name', x.client + (x.company ? ' · ' + x.company : '')), el('span', 'pill ' + itone(x.status), x.status));
+    const meta = el('div', 'meta'); meta.append(el('b', '', x.eventNice), document.createTextNode(' · ' + x.start + '–' + x.end + ' · ' + x.guests + ' guests'));
+    const amt = el('div', 'amt', 'USD ' + fmt(x.amount));
+    const det = el('div', 'det', x.no + ' · by ' + x.by + ' · ' + x.created + (x.approvedBy ? ' · approved by ' + x.approvedBy + ' ' + x.approvedAt : '') + (x.sentAt ? ' · sent ' + x.sentAt : ''));
+    c.append(r1, meta, amt, det);
+    if (x.note) c.append(el('div', 'inote', x.note));
+    const acts = el('div', 'acts');
+    const pdf = el('button', 'btn small', x.status === 'Approved' || x.status === 'Sent' ? 'Download PDF' : 'Preview PDF'); pdf.type = 'button';
+    pdf.addEventListener('click', () => invPdf(x.no, pdf));
+    acts.append(pdf);
+    if (x.canEdit) { const b = el('button', 'btn small', 'Edit'); b.type = 'button'; b.addEventListener('click', () => invForm(x)); acts.append(b); }
+    if (x.canSend) { const b = el('button', 'btn small solid', 'Mark as sent'); b.type = 'button'; b.addEventListener('click', () => invAct(c, b, 'invSent', [x.no])); acts.append(b); }
+    c.append(acts);
+    if (x.canDecide) {
+      const d = el('div', 'decide');
+      const lab = el('label', '', 'Note (needed to send back)'); const ta = el('textarea'); ta.id = 'note-' + x.no; lab.htmlFor = ta.id;
+      const a2 = el('div', 'acts');
+      const ok = el('button', 'btn small solid', 'Approve'); ok.type = 'button';
+      const back = el('button', 'btn small ghost', 'Send back'); back.type = 'button';
+      ok.addEventListener('click', () => invAct(c, ok, 'invDecide', [x.no, 'approve', ta.value]));
+      back.addEventListener('click', () => { if (!ta.value.trim()) { ta.focus(); toast('Add a note saying what to change.'); return; } invAct(c, back, 'invDecide', [x.no, 'sendback', ta.value]); });
+      a2.append(ok, back); d.append(lab, ta, a2); c.append(d);
+    }
+    return c;
+  }
+
+  async function invAct(card, btn, fn, args) {
+    const label = btn.textContent;
+    card.querySelectorAll('button').forEach(b => b.disabled = true); btn.textContent = 'Working…';
+    try {
+      const r = await run(fn, token, ...args);
+      toast(r.msg);
+      if (r.ok && r.invoice) card.replaceWith(invCard(r.invoice));
+      else { card.querySelectorAll('button').forEach(b => b.disabled = false); btn.textContent = label; }
+    } catch (err) { if (!authFail(err)) { toast('Something went wrong. Try again.'); card.querySelectorAll('button').forEach(b => b.disabled = false); btn.textContent = label; } }
+  }
+
+  async function invPdf(no, btn) {
+    const label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing PDF…';
+    try {
+      const r = await run('invPdf', token, no);
+      if (!r.ok) { toast(r.msg); return; }
+      const bin = atob(r.b64), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const a = document.createElement('a'); a.href = url; a.download = r.name; a.target = '_blank'; a.rel = 'noopener';
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) { if (!authFail(err)) toast('Could not make the PDF. Try again.'); }
+    finally { btn.disabled = false; btn.textContent = label; }
+  }
 
   $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 350); });
   $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); search(); } });
@@ -310,6 +487,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
     const p = params || {};
     const v = (p.code || p.member || '').toString().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
     if (v) pending = v;
+    const iv = (p.inv || '').toString().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 30);
+    if (iv) { invFocus = iv; setTimeout(() => { if (!$('app').hidden) tab('inv'); }, 0); }
     const s = store.get();
     if (s.token) { token = s.token; who = s.who || ''; showApp(); } else showLogin();
   }
